@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; height: 100%; }
+  iframe { border: 0; width: 100%; height: 100%; }
+</style>
+<script src="versions.js"></script>
+</head>
+<body>
+<iframe id="app"></iframe>
+<script>
+var frame = document.getElementById("app");
+var index = 0;
+
+var guard =
+  '<script>' +
+  'window.addEventListener("error",function(){parent.postMessage("fail","*")});' +
+  'window.addEventListener("unhandledrejection",function(){parent.postMessage("fail","*")});' +
+  '<\/script>';
+
+function load() {
+  if (index >= window.VERSIONS.length) {
+    document.body.textContent = "No working version found.";
+    return;
+  }
+  fetch(window.VERSIONS[index])
+    .then(function (r) {
+      if (!r.ok) throw new Error("missing");
+      return r.text();
+    })
+    .then(function (html) {
+      var m = html.match(/<head[^>]*>/i);
+      if (m) {
+        html = html.replace(m[0], function () { return m[0] + guard; });
+      } else {
+        html = guard + html;
+      }
+      frame.srcdoc = html;
+    })
+    .catch(function () {
+      index++;
+      load();
+    });
+}
+
+window.addEventListener("message", function (e) {
+  if (e.source === frame.contentWindow && e.data === "fail") {
+    index++;
+    load();
+  }
+});
+
+load();
+</script>
+</body>
+</html>
