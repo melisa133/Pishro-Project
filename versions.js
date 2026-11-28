@@ -1,5 +1,4 @@
 window.VERSIONS = [
-  "index_v3.html",
   "index_v2.html",
   "index_v1.html"
 ];
